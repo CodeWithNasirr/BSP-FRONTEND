@@ -555,7 +555,8 @@ export const ChatProvider = ({ children }) => {
         cacheAge > CACHE_TTL &&
         !isLoadingRef.current &&
         isInitialized &&
-        !MODULE_IS_SELECTING
+        !MODULE_IS_SELECTING &&
+        !document.hidden // background tabs don't poll; WebSocket still updates them
       ) {
         refresh(true);
       }
