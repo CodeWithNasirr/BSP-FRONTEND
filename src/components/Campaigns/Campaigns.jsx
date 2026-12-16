@@ -9,8 +9,16 @@ import axios from "axios";
 import API_BASE_URL from "../../config";
 import { toast } from 'react-toastify';
 import RequireSubscription from "../Subscriptions/RequireSubscription";
-import { Megaphone, Plus, ChevronLeft, ChevronRight, TrendingUp, CheckCircle, Clock, Search, Zap } from "lucide-react";
+import { Megaphone, Plus, ChevronLeft, ChevronRight, TrendingUp, CheckCircle, Clock, Search, Zap, History } from "lucide-react";
 import { Card, Button, Badge, EmptyState, Skeleton } from "../ui";
+import CampaignCooldownSetting from "./CampaignCooldownSetting";
+
+const STATE_BADGE = {
+  scheduled: { color: "blue", label: "Scheduled" },
+  cancelled: { color: "gray", label: "Cancelled" },
+  sent: { color: "green", label: "Completed" },
+  draft: { color: "amber", label: "Pending" },
+};
 
 function Campaigns() {
   const navigate = useNavigate();
@@ -20,11 +28,13 @@ function Campaigns() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ next: null, previous: null, count: 0 });
+  const [stateFilter, setStateFilter] = useState("");
 
   const fetchCampaigns = async (pageNum) => {
     setLoading(true);
     try {
-      const response = await axios.get(`${API_BASE_URL}/api/campaigns/?page=${pageNum}`, {
+      const stateParam = stateFilter ? `&state=${stateFilter}` : "";
+      const response = await axios.get(`${API_BASE_URL}/api/campaigns/?page=${pageNum}${stateParam}`, {
         headers: { Authorization: `Token ${token}`, 'Content-Type': 'application/json' },
       });
       const { results, next, previous, count } = response.data;
@@ -38,7 +48,7 @@ function Campaigns() {
     }
   };
 
-  useEffect(() => { fetchCampaigns(page); }, [page, token]);
+  useEffect(() => { fetchCampaigns(page); }, [page, token, stateFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = campaigns.filter(c =>
     c.campaigns_name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -66,6 +76,12 @@ function Campaigns() {
                 />
               </div>
               <button
+                onClick={() => navigate("/campaigns/history")}
+                title="Which number received which campaign, and when"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800">
+                <History size={15} /> <span className="hidden sm:inline">Send History</span>
+              </button>
+              <button
                 onClick={() => navigate("/automation/create")}
                 title="Send to a large pool automatically, at a safe daily volume"
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl border border-green-500/40 text-green-600 dark:text-green-400 hover:bg-green-500/10">
@@ -79,6 +95,20 @@ function Campaigns() {
         </div>
 
         <div className="px-4 lg:px-6 py-5 space-y-3">
+          <CampaignCooldownSetting />
+
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {[["", "All"], ["scheduled", "Scheduled"], ["sent", "Sent"], ["cancelled", "Cancelled"]].map(([value, label]) => (
+              <button key={value || "all"} type="button"
+                onClick={() => { setStateFilter(value); setPage(1); }}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${stateFilter === value
+                  ? "bg-green-500 border-green-500 text-white"
+                  : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
           {/* Loading state */}
           {loading && (
             <div className="space-y-3">
@@ -142,9 +172,10 @@ function Campaigns() {
                     </div>
                   </div>
 
-                  <Badge color={campaign.is_sent ? "green" : "amber"}>
-                    {campaign.is_sent ? "Completed" : "Pending"}
-                  </Badge>
+                  {(() => {
+                    const b = STATE_BADGE[campaign.schedule_state] || (campaign.is_sent ? STATE_BADGE.sent : STATE_BADGE.draft);
+                    return <Badge color={b.color}>{b.label}</Badge>;
+                  })()}
 
                   <svg className="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-green-500 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </div>

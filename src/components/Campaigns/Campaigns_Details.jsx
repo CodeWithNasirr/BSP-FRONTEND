@@ -4,6 +4,7 @@ import axios from "axios";
 import API_BASE_URL from "../../config";
 import RequireSubscription from "../Subscriptions/RequireSubscription";
 import TemplateViewModal from "../Templates/TemplateViewModal.jsx";
+import CampaignReportPanel from "./CampaignReportPanel";
 
 const CampaignDetails = () => {
   const { id } = useParams();
@@ -122,6 +123,8 @@ const CampaignDetails = () => {
               </div>
             ))}
           </div>
+
+          <CampaignReportPanel campaignId={id} />
 
           {/* Table */}
           <div className="bg-white dark:bg-[#111827] rounded-xl border border-gray-200 dark:border-white/5 overflow-hidden shadow-sm transition-colors">
