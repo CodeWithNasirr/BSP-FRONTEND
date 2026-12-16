@@ -26,6 +26,7 @@ import ContactManagement from "./components/Contact/ContactManagement";
 import ConnectWhatsAppForm from "./components/Components/ConnectForm";
 import Dashboard from "./components/Components/Dashboard";
 import CreateCampaigns from "./components/Campaigns/CreateCampaigns";
+import CampaignHistory from "./components/Campaigns/CampaignHistory";
 import ProtectedRoute from "./components/Components/Protected_Route";
 import FullProtectedRoute from "./components/Components/FullProtectedRoute";
 import WhatsAppSettings from "./components/Components/WhatsAppSettings";
@@ -184,6 +185,7 @@ function AppContent() {
           <Route path="/templates/create" element={<FullProtectedRoute element={CreateTemplates} />} />
           <Route path="/campaigns" element={<FullProtectedRoute element={Campaigns} />} />
           <Route path="/campaigns/create" element={<FullProtectedRoute element={CreateCampaigns} />} />
+          <Route path="/campaigns/history" element={<FullProtectedRoute element={CampaignHistory} />} />
           <Route path="/campaigns/:id" element={<FullProtectedRoute element={Campaigns_Details} />} />
           <Route path="/automation" element={<FullProtectedRoute element={AutomationDashboard} />} />
           <Route path="/automation/create" element={<FullProtectedRoute element={CreateAutomatedCampaign} />} />

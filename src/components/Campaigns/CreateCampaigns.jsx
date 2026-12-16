@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE_URL from '../../config';
@@ -7,6 +7,8 @@ import { Context } from '../context/Context';
 import RequireSubscription from "../Subscriptions/RequireSubscription";
 import VariableSubstitutionSection from './VariableSubstitutionSection';
 import TemplateViewModal from '../Templates/TemplateViewModal.jsx';
+import ContactPicker from './ContactPicker';
+import EligibilityPreview from './EligibilityPreview';
 
 function CreateCampaigns() {
   const navigate = useNavigate();
@@ -17,6 +19,7 @@ function CreateCampaigns() {
   const [segments, setSegments] = useState([]);
   const [recipientType, setRecipientType] = useState('group');
   const [scheduleType, setScheduleType] = useState('immediate');
+  const [selectedContacts, setSelectedContacts] = useState([]);
   const [formData, setFormData] = useState({
     template_name: '', campaigns_name: '', recipients: '',
     variable_values: {}, variable_methods: {}, scheduled_time: '',
@@ -96,8 +99,28 @@ function CreateCampaigns() {
 
   const handleRecipientTypeChange = (e) => {
     setRecipientType(e.target.value);
+    setSelectedContacts([]);
     setFormData((prev) => ({ ...prev, recipients: '' }));
   };
+
+  // "Specific contacts": keep `recipients` non-empty while contacts are selected
+  // so the existing form validation applies unchanged.
+  const handleContactsChange = (list) => {
+    setSelectedContacts(list);
+    setFormData((prev) => ({ ...prev, recipients: list.length ? 'selected_contacts' : '' }));
+  };
+
+  // Audience sent to the backend eligibility preview (the backend decides).
+  const previewAudience = useMemo(() => {
+    const value = (formData.recipients || '').trim();
+    if (recipientType === 'contacts') {
+      return selectedContacts.length ? { recipient_type: 'contacts', contact_ids: selectedContacts.map((c) => c.id) } : null;
+    }
+    if (!value) return null;
+    if (recipientType === 'segment') return { recipient_type: 'segment', segment_id: value };
+    if (recipientType === 'single') return value.replace(/\D/g, '').length >= 8 ? { recipient_type: 'single', recipients: value } : null;
+    return { recipient_type: 'group', recipients: value };
+  }, [recipientType, formData.recipients, selectedContacts]);
 
   const handleScheduleTypeChange = (e) => {
     const newSchedule = e.target.value;
@@ -165,6 +188,7 @@ function CreateCampaigns() {
     formDataToSend.append('recipients', formData.recipients);
     formDataToSend.append('recipient_type', recipientType);
     if (recipientType === 'segment') formDataToSend.append('segment_id', formData.recipients);
+    if (recipientType === 'contacts') formDataToSend.append('contact_ids', JSON.stringify(selectedContacts.map((c) => c.id)));
     formDataToSend.append('variable_values', JSON.stringify(formData.variable_values));
     formDataToSend.append('variable_methods', JSON.stringify(formData.variable_methods || {}));
     if (scheduleType === 'scheduled' && formData.scheduled_time) {
@@ -182,10 +206,17 @@ function CreateCampaigns() {
       setSelectedTemplate(null);
       setIsModalOpen(false);
       setRecipientType('group');
+      setSelectedContacts([]);
       setScheduleType('immediate');
       navigate('/campaigns');
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Failed to create campaign');
+      const data = error.response?.data;
+      const c = data?.counts;
+      toast.error(
+        c
+          ? `${data.error}: ${c.skipped} skipped (cooldown ${c.cooldown_active}, opted out ${c.opted_out}, invalid ${c.invalid_number}).`
+          : data?.error || 'Failed to create campaign'
+      );
     } finally {
       setLoading(false);
     }
@@ -287,6 +318,7 @@ function CreateCampaigns() {
                       <label htmlFor="recipient_type" className={labelClass}>Recipient Type</label>
                       <select className={selectBaseClass} value={recipientType} onChange={handleRecipientTypeChange} name="recipient_type">
                         <option value="group" className="dark:bg-[#111827]">Group/All Contacts</option>
+                        <option value="contacts" className="dark:bg-[#111827]">Specific Contacts</option>
                         <option value="single" className="dark:bg-[#111827]">Single Contact</option>
                         <option value="segment" className="dark:bg-[#111827]">Segment</option>
                       </select>
@@ -296,7 +328,9 @@ function CreateCampaigns() {
                       <label htmlFor="recipients" className={labelClass}>
                         {recipientType === 'single' ? 'Phone Number' : recipientType === 'segment' ? 'Segment' : 'Contacts'}
                       </label>
-                      {recipientType === 'group' ? (
+                      {recipientType === 'contacts' ? (
+                        <ContactPicker selected={selectedContacts} onChange={handleContactsChange} />
+                      ) : recipientType === 'group' ? (
                         <select className={selectBaseClass} value={formData.recipients} onChange={handleChange} name="recipients" id="recipients">
                           <option value="" disabled className="dark:bg-[#111827]">Select Contacts</option>
                           <option value="all_contacts" className="dark:bg-[#111827]">All Contacts</option>
@@ -316,6 +350,8 @@ function CreateCampaigns() {
                       )}
                     </div>
 
+                    <EligibilityPreview audience={previewAudience} />
+
                     <div className="sm:col-span-6">
                       <label className={labelClass}>Schedule Type</label>
                       <div className="flex flex-col sm:flex-row gap-4">
@@ -334,6 +370,9 @@ function CreateCampaigns() {
                       <div className="sm:col-span-6">
                         <label htmlFor="scheduled_time" className={labelClass}>Scheduled Date and Time (IST)</label>
                         <input name="scheduled_time" value={formData.scheduled_time} onChange={handleChange} className={inputBaseClass} type="datetime-local" min={new Date().toISOString().slice(0, 16)} />
+                        <p className="text-[11px] text-gray-400 mt-1">
+                          Contacts are checked again at the scheduled time using your cooldown setting at that moment.
+                        </p>
                       </div>
                     )}
 
