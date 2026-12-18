@@ -7,8 +7,10 @@
 
 
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  "https://bsp-backendxx-production-14fc2ee9.up.railway.app";
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://api.gptxplatform.com"
+).replace(/\/+$/, "");
 
 export default API_BASE_URL;
