@@ -9,6 +9,6 @@
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  "https://api.gptxplatform.com";
+  "https://bsp-backendxx-production-14fc2ee9.up.railway.app";
 
 export default API_BASE_URL;
