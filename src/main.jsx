@@ -4,6 +4,10 @@ import './index.css'
 import App from './App.jsx'
 import ContextProvider from './components/context/Context.jsx'
 import { ChatProvider } from './components/Chat/context/ChatContext.jsx'
+import { installClientAuthInterceptor } from './utils/clientSession.js'
+
+// Revoked/expired client token (e.g. admin "force logout") -> back to login.
+installClientAuthInterceptor()
 createRoot(document.getElementById('root')).render(
   // <StrictMode>
     <ContextProvider>
