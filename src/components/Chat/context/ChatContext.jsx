@@ -22,6 +22,7 @@ import React, {
 } from "react";
 import axios from "axios";
 import API_BASE_URL from "../../../config";
+import { endClientSession } from "../../../utils/clientSession";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONTEXT CREATION
@@ -462,6 +463,13 @@ export const ChatProvider = ({ children }) => {
             return;
           }
 
+          // An admin revoked this login (force logout / password reset).
+          if (data.type === "force_logout") {
+            isMounted = false;
+            endClientSession("logged_out");
+            return;
+          }
+
           const action = data.message?.action;
           const payload = data.message?.data;
 
@@ -518,7 +526,14 @@ export const ChatProvider = ({ children }) => {
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
+        // 4007 = logged out by an admin; 4001 = token rejected (revoked/invalid):
+        // reconnecting cannot succeed, so end the session instead of looping.
+        if (event?.code === 4007 || (event?.code === 4001 && localStorage.getItem("authToken"))) {
+          isMounted = false;
+          endClientSession(event.code === 4007 ? "logged_out" : "expired");
+          return;
+        }
         if (isMounted) {
           reconnectTimeout = setTimeout(connect, 2000);
         }

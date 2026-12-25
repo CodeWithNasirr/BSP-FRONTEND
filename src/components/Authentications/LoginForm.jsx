@@ -10,6 +10,8 @@ const LoginForm = () => {
   const { setUserInfo } = useContext(Context);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // Set by utils/clientSession.js when the server ended this login.
+  const sessionNotice = new URLSearchParams(window.location.search).get('session');
 
   useEffect(() => {
     const authToken = localStorage.getItem('authToken');
@@ -63,6 +65,14 @@ const LoginForm = () => {
     <div>
       <h1 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h1>
       <p className="text-sm text-gray-400 mb-8">Sign in to your account to continue</p>
+
+      {sessionNotice && (
+        <div role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {sessionNotice === 'logged_out'
+            ? 'You were logged out by an administrator. Please sign in again.'
+            : 'Your session has ended. Please sign in again.'}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Username */}

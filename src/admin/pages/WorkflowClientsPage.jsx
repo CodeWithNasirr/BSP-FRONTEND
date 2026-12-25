@@ -4,8 +4,9 @@ import { adminApi } from "../utils/api";
 import { useAdminAuth } from "../context/AdminAuthContext";
 import { StatusBadge, UnpaidCountdown, DataTable, LoadingSpinner } from "../components/UIComponents";
 import ClientManagementModal from "../components/ClientManagementModal";
+import ClientSecurityModal from "../components/ClientSecurityModal";
 import MarkAsPaidModal from "../components/MarkAsPaidModal";
-import { Search, Zap, CreditCard, History, Users, SlidersHorizontal } from "lucide-react";
+import { Search, Zap, CreditCard, History, Users, SlidersHorizontal, KeyRound } from "lucide-react";
 import ClientHistoryTimeline from "./ClientHistoryTimeline";
 
 export default function WorkflowClientsPage() {
@@ -21,6 +22,7 @@ export default function WorkflowClientsPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [activateClient, setActivateClient] = useState(null);
   const [markPaidClient, setMarkPaidClient] = useState(null);
+  const [securityClient, setSecurityClient] = useState(null);
   const [subadmins, setSubadmins]   = useState([]);
 
   const fetchClients = useCallback(async () => {
@@ -130,6 +132,12 @@ export default function WorkflowClientsPage() {
             <Zap size={11} /> Edit
           </button>
         )}
+        {(isSuperAdmin || isSubAdmin) && (
+          <button onClick={() => setSecurityClient(r)} title="Reset password / force logout"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-red-500/10 text-red-300 border border-red-500/15 hover:bg-red-500/20 transition-all">
+            <KeyRound size={11} /> Security
+          </button>
+        )}
       </div>
     ),
   });
@@ -215,6 +223,7 @@ export default function WorkflowClientsPage() {
       <ClientManagementModal client={activateClient} open={!!activateClient} onClose={() => setActivateClient(null)} onSuccess={fetchClients} userRole={isSuperAdmin} />
       <MarkAsPaidModal client={markPaidClient} open={!!markPaidClient} onClose={() => setMarkPaidClient(null)} onSuccess={fetchClients} />
       <ClientHistoryTimeline clientId={historyClient?.id} open={!!historyClient} onClose={() => setHistoryClient(null)} />
+      <ClientSecurityModal client={securityClient} open={!!securityClient} onClose={() => setSecurityClient(null)} />
     </div>
   );
 }
